@@ -1,0 +1,30 @@
+[
+  {
+    "id": "reg-rbi-001",
+    "title": "Reserve Bank of India (RBI)",
+    "source": "Public information",
+    "tags": ["RBI", "regulator", "banking"],
+    "body": "RBI is India's central bank and primary regulator for banks, NBFCs (as applicable), payment systems oversight, currency management, and monetary policy. It issues master directions, circulars, and FAQs on prudential norms, consumer protection, and payment systems."
+  },
+  {
+    "id": "reg-sebi-001",
+    "title": "SEBI",
+    "source": "Public information",
+    "tags": ["SEBI", "markets", "mutual funds"],
+    "body": "Securities and Exchange Board of India (SEBI) regulates securities markets, intermediaries, mutual funds, and investor protection frameworks for listed securities and related products."
+  },
+  {
+    "id": "reg-irdai-001",
+    "title": "IRDAI",
+    "source": "Public information",
+    "tags": ["IRDAI", "insurance", "regulator"],
+    "body": "Insurance Regulatory and Development Authority of India (IRDAI) regulates insurers, intermediaries, product approvals, solvency, conduct, and grievance handling in the insurance sector."
+  },
+  {
+    "id": "reg-bse-nse-001",
+    "title": "BSE and NSE",
+    "source": "Public information",
+    "tags": ["BSE", "NSE", "exchanges"],
+    "body": "Bombay Stock Exchange (BSE) and National Stock Exchange of India (NSE) are stock exchanges providing listing, trading, and market infrastructure. They operate under SEBI regulations."
+  }
+]

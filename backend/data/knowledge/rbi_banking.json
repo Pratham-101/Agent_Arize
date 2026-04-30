@@ -1,0 +1,16 @@
+[
+  {
+    "id": "rbi-kyc-001",
+    "title": "KYC norms overview (simplified)",
+    "source": "RBI / industry summary — not a substitute for circular text",
+    "tags": ["KYC", "RBI", "banking", "compliance"],
+    "body": "Know Your Customer (KYC) is mandatory for opening bank accounts in India. Banks must verify identity and address using officially valid documents (OVD) such as Aadhaar, passport, driving licence, voter ID, or NREGA job card. Video KYC is permitted for certain account types under RBI guidelines. Periodic KYC updates may be required. Always confirm current RBI master directions with your bank."
+  },
+  {
+    "id": "rbi-digital-001",
+    "title": "Digital banking and customer protection themes",
+    "source": "RBI thematic guidance — educational summary",
+    "tags": ["digital banking", "RBI", "UPI", "security"],
+    "body": "RBI expects regulated entities to provide secure digital channels, clear disclosure of charges, grievance redress, and fraud awareness. Customers should use registered apps, enable transaction limits/alerts, and report suspicious activity immediately. UPI is operated by NPCI with participation of banks and PSPs; liability frameworks depend on customer diligence and timelines for reporting unauthorized transactions."
+  }
+]

@@ -1,0 +1,11 @@
+.env
+backend/.env
+**/.env.local
+.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/data/chroma_db/
+dist/
+node_modules/
+.DS_Store

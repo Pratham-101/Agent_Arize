@@ -1,0 +1,16 @@
+[
+  {
+    "id": "pay-neft-rtgs-001",
+    "title": "NEFT vs RTGS vs IMPS — operational differences",
+    "source": "NPCI / RBI public education material — summary",
+    "tags": ["NEFT", "RTGS", "IMPS", "payments", "banking"],
+    "body": "NEFT (National Electronic Funds Transfer): batch settlement, typically available 24x7 for retail as per RBI/NPCI evolution — funds are settled in near-real-time batches; suitable for transfers without a high minimum. RTGS (Real Time Gross Settlement): real-time gross settlement, generally used for high-value transfers; historically had minimum thresholds (check current RBI circulars for limits and timings). IMPS (Immediate Payment Service): instant 24x7 interbank transfer via mobile/internet banking with immediate confirmation; often used for urgent retail transfers. Timings, charges, and limits vary by bank — verify with your bank."
+  },
+  {
+    "id": "pay-upi-001",
+    "title": "UPI basics",
+    "source": "NPCI UPI — high level",
+    "tags": ["UPI", "NPCI", "payments"],
+    "body": "Unified Payments Interface (UPI) enables instant bank-to-bank transfers using a virtual payment address (VPA). Users link bank accounts in UPI apps, set UPI PIN, and can pay or request money. Disputes and refunds follow bank/NPCI processes; keep UPI PIN secret and verify payee details before confirming."
+  }
+]

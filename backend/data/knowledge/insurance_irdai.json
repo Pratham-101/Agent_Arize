@@ -1,0 +1,23 @@
+[
+  {
+    "id": "ins-term-001",
+    "title": "Term insurance — concept",
+    "source": "IRDAI-regulated market — general education",
+    "tags": ["term insurance", "life", "IRDAI"],
+    "body": "Term life insurance provides a death benefit for a fixed policy term in exchange for premium. It is typically pure protection (no savings component). Sum assured, premium, and exclusions depend on underwriting, age, health, occupation, and product terms. IRDAI regulates product filing, disclosures, and grievance mechanisms. Compare benefits, exclusions, claim settlement experience, and solvency before purchase; read the policy document."
+  },
+  {
+    "id": "ins-health-001",
+    "title": "Health insurance selection factors (India)",
+    "source": "Industry best-practice summary — not product advice",
+    "tags": ["health insurance", "IRDAI", "claims"],
+    "body": "There is no single 'best' health insurer for everyone; suitability depends on network hospitals near you, room rent limits, co-pay/deductibles, waiting periods for pre-existing diseases, maternity/day-care coverage, no-claim bonus, and premium affordability. IRDAI mandates standardized terms in many areas and operates IIB for health insurance history. Use IRDAI's consumer education resources and compare policy wordings. This assistant does not recommend specific insurers."
+  },
+  {
+    "id": "ins-motor-001",
+    "title": "Motor insurance basics",
+    "source": "IRDAI / Motor Vehicles Act context — summary",
+    "tags": ["motor", "car", "bike", "third party", "comprehensive"],
+    "body": "Third-party motor insurance is mandatory in India. Comprehensive policies add own-damage cover. Premium depends on vehicle type, IDV, geography, NCB, add-ons (zero depreciation, engine protect, etc.), and insurer pricing approved under IRDAI. Claims require timely intimation, survey where applicable, and documentation per policy terms."
+  }
+]

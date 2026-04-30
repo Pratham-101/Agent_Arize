@@ -1,0 +1,41 @@
+{
+  "llm_judge": {
+    "correctness": 4.0,
+    "relevance": 4.5,
+    "completeness": 4.0,
+    "brief_rationale": "Accurate high-level comparison aligned with retrieval context."
+  },
+  "hallucination_lexical": {
+    "groundedness_score": 0.62,
+    "token_overlap_ratio": 0.41,
+    "method": "lexical_jaccard"
+  },
+  "frustration": {
+    "repeat_count_for_same_text": 0,
+    "negative_lexical_hits": [],
+    "frustration_risk": 0.0,
+    "flag": false
+  },
+  "toxicity": {
+    "user": { "toxicity_flag": false, "pattern_hits": [] },
+    "assistant": { "toxicity_flag": false, "pattern_hits": [] }
+  },
+  "summarization": {
+    "question_term_coverage": 0.72,
+    "likely_summary_style": false,
+    "summary_quality_proxy": 0.72
+  },
+  "tool_calling": {
+    "tools_used": ["banking_product_advisor", "faq_retrieval"],
+    "expected_any_of": ["banking_product_advisor", "faq_retrieval"],
+    "matched_expected": true
+  },
+  "custom": {
+    "reject_conditions": { "reject_suggestions": [], "should_review": false },
+    "domain": {
+      "domain_term_hits": ["neft", "rtgs", "bank"],
+      "score": 0.6,
+      "note": "Coarse lexical signal only; not a compliance certification."
+    }
+  }
+}
