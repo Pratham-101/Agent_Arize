@@ -14,18 +14,36 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from opentelemetry import trace
+from opentelemetry.trace import Status, StatusCode
 from pydantic import BaseModel, Field
 
 from agents.graph import run_agent, stream_agent_events
 from config import Settings, arize_enabled, get_settings
 from evaluators.pipeline import run_evaluations
 from observability.arize_setup import add_span_attributes, init_arize_tracing
+from observability.enriched_tracing import (
+    GRAPH_NODE_CHAT_ROOT,
+    arize_session_context,
+    clip_attr,
+    redact_pii_hint,
+)
 from rag.store import KnowledgeIndex, set_index
 from session_store import record_message, recent_messages
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 tracer = trace.get_tracer("indian_finance_agent")
+
+try:
+    from openinference.semconv.trace import (
+        OpenInferenceMimeTypeValues,
+        OpenInferenceSpanKindValues,
+        SpanAttributes,
+    )
+except ImportError:  # pragma: no cover
+    SpanAttributes = None  # type: ignore[misc,assignment]
+    OpenInferenceSpanKindValues = None  # type: ignore[misc,assignment]
+    OpenInferenceMimeTypeValues = None  # type: ignore[misc,assignment]
 
 
 @asynccontextmanager
@@ -81,6 +99,26 @@ class FeedbackRequest(BaseModel):
     comment: Optional[str] = None
 
 
+def _root_span_attrs(thread_id: str, user_message: str) -> dict[str, Any]:
+    """OpenInference attributes so Arize Traces show I/O + Agent Graph root."""
+    if SpanAttributes is None:
+        return {
+            "session.id": thread_id,
+            "user.message.length": len(user_message),
+        }
+    return {
+        SpanAttributes.SESSION_ID: thread_id,
+        SpanAttributes.USER_ID: thread_id,
+        SpanAttributes.OPENINFERENCE_SPAN_KIND: OpenInferenceSpanKindValues.CHAIN.value,
+        SpanAttributes.AGENT_NAME: "IndianFinanceChatAPI",
+        SpanAttributes.GRAPH_NODE_ID: GRAPH_NODE_CHAT_ROOT,
+        SpanAttributes.GRAPH_NODE_NAME: "Chat API turn (orchestration)",
+        SpanAttributes.INPUT_VALUE: clip_attr(redact_pii_hint(user_message)),
+        SpanAttributes.INPUT_MIME_TYPE: OpenInferenceMimeTypeValues.TEXT.value,
+        "user.message.length": len(user_message),
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "arize": arize_enabled(get_settings())}
@@ -95,39 +133,63 @@ async def chat(body: ChatRequest):
     record_message(thread_id, body.message)
 
     try:
-        with tracer.start_as_current_span(
-            "chat_turn",
-            attributes={
-                "session.id": thread_id,
-                "user.message.length": len(body.message),
-            },
+        with arize_session_context(
+            session_id=thread_id,
+            user_message=body.message,
+            metadata_extra={"model": settings.openai_chat_model},
         ):
-            result = await run_agent(user_message=body.message, thread_id=thread_id, settings=settings)
-            meta = result["metadata"]
-            add_span_attributes(
-                {
-                    "llm.latency_ms": meta.get("latency_ms"),
-                    "retrieval.chunks": len(meta.get("retrieved_document_excerpts") or []),
-                    "tools.count": len(meta.get("tool_calls") or []),
-                }
-            )
+            with tracer.start_as_current_span(
+                "indian_finance.chat_turn",
+                attributes=_root_span_attrs(thread_id, body.message),
+            ) as root_span:
+                result = await run_agent(user_message=body.message, thread_id=thread_id, settings=settings)
+                meta = result["metadata"]
+                add_span_attributes(
+                    {
+                        "llm.latency_ms": meta.get("latency_ms"),
+                        "retrieval.chunks": len(meta.get("retrieved_document_excerpts") or []),
+                        "tools.count": len(meta.get("tool_calls") or []),
+                        "tools.names": ",".join(
+                            str(t.get("name") or "") for t in (meta.get("tool_calls") or [])[:12]
+                        ),
+                    }
+                )
 
-            eval_report = await run_evaluations(
-                question=body.message,
-                answer=result["response"],
-                metadata=meta,
-                recent_user_messages=recent_messages(thread_id),
-                settings=settings,
-            )
-            meta["evaluation"] = eval_report
+                eval_report = await run_evaluations(
+                    question=body.message,
+                    answer=result["response"],
+                    metadata=meta,
+                    recent_user_messages=recent_messages(thread_id),
+                    settings=settings,
+                )
+                meta["evaluation"] = eval_report
 
-            span = trace.get_current_span()
-            if span.is_recording():
-                span.set_attribute("agent.response.length", len(result["response"]))
+                if SpanAttributes is not None:
+                    root_span.set_attribute(
+                        SpanAttributes.OUTPUT_VALUE,
+                        clip_attr(redact_pii_hint(result["response"])),
+                    )
+                    root_span.set_attribute(
+                        SpanAttributes.OUTPUT_MIME_TYPE,
+                        OpenInferenceMimeTypeValues.TEXT.value,
+                    )
+                    root_span.set_attribute("agent.response.length", len(result["response"]))
+                    tu = meta.get("token_usage") or {}
+                    if tu.get("total_tokens"):
+                        root_span.set_attribute(
+                            "llm.usage.total_tokens",
+                            int(tu["total_tokens"]),
+                        )
+                    root_span.set_status(Status(StatusCode.OK))
+                else:
+                    root_span.set_attribute("agent.response.length", len(result["response"]))
 
-            return ChatResponse(response=result["response"], metadata=meta)
+                return ChatResponse(response=result["response"], metadata=meta)
     except Exception as e:
         logger.exception("chat failed")
+        span = trace.get_current_span()
+        if span.is_recording():
+            span.set_status(Status(StatusCode.ERROR, str(e)))
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
@@ -142,13 +204,18 @@ async def chat_stream(body: ChatRequest):
 
     async def gen() -> AsyncIterator[bytes]:
         try:
-            async for ev in stream_agent_events(
+            with arize_session_context(
+                session_id=thread_id,
                 user_message=body.message,
-                thread_id=thread_id,
-                settings=settings,
+                metadata_extra={"model": settings.openai_chat_model, "surface": "sse_stream"},
             ):
-                line = json.dumps(ev, default=str) + "\n"
-                yield f"data: {line}\n\n".encode("utf-8")
+                async for ev in stream_agent_events(
+                    user_message=body.message,
+                    thread_id=thread_id,
+                    settings=settings,
+                ):
+                    line = json.dumps(ev, default=str) + "\n"
+                    yield f"data: {line}\n\n".encode("utf-8")
         except Exception as e:
             err = json.dumps({"error": str(e)})
             yield f"data: {err}\n\n".encode("utf-8")

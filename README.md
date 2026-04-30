@@ -62,12 +62,15 @@ With the default Vite proxy, the UI calls `/chat` on the same origin (`5173`), w
 
 ## How Arize integration works
 
-1. On startup, `observability/arize_setup.py` calls `arize.otel.register(space_id=..., api_key=..., project_name=...)`, which configures an **OpenTelemetry** `TracerProvider` exporting to **Arize AX**.
-2. `OpenAIInstrumentor` and `LangChainInstrumentor` attach to that provider so **chat completions**, **tool calls**, and **LangChain/LangGraph** spans are serialized with OpenInference conventions.
-3. `main.py` wraps each `/chat` request in a parent span `chat_turn` and sets attributes such as session id, latency, retrieval chunk counts, and tool counts via `add_span_attributes`.
-4. `evaluators/pipeline.py` emits a child span `post_response_evaluations` with scores (correctness, groundedness, frustration risk, etc.) for **online evaluation visibility** in Arize.
+1. On startup, `observability/arize_setup.py` calls `arize.otel.register(space_id=..., api_key=..., project_name=...)`, which configures an **OpenTelemetry** `TracerProvider` exporting to **Arize AX** ([Arize AX tracing](https://docs.arize.com/arize/observe/tracing)).
+2. `OpenAIInstrumentor` and `LangChainInstrumentor` attach to that provider so **chat completions**, **tool calls**, and **LangChain / LangGraph** spans follow **OpenInference** conventions.
+3. **`using_attributes(session_id=…)`** (`observability/enriched_tracing.py`) wraps each `/chat` turn so **every nested span inherits `session.id`** — this is what makes **Sessions** in Arize group multi-turn traffic instead of looking empty.
+4. **Root trace span** `indian_finance.chat_turn` sets OpenInference **`input.value` / `output.value`**, `openinference.span.kind=CHAIN`, **`graph.node.id`** / `graph.node.name`, and aggregate metrics (latency, tool names, token totals when available) so **Traces** and **Input/Output** panels populate for demos.
+5. **`langgraph.react_agent.invoke`** (`agents/graph.py`) adds an explicit **AGENT** span with graph parentage under the API root so **Agent Graph / Agent Path** views show a clearer orchestration layer above LangGraph’s internal spans.
+6. **RAG** (`rag/store.py`) emits **RETRIEVER** spans with `retrieval.documents` summaries whenever Chroma search runs (e.g. via `faq_retrieval`).
+7. **Evaluations** (`evaluators/pipeline.py`) emit a suite of **`EVALUATOR`** spans (LLM judge, groundedness, safety/frustration, tool routing) with JSON outputs and scores so the **Evaluations** lane and span tables look active for stakeholder reviews.
 
-Open the Arize project matching `ARIZE_PROJECT_NAME` to inspect traces, latency, token usage (when provided by the model response metadata), and evaluator attributes.
+Open the Arize project matching `ARIZE_PROJECT_NAME` to inspect traces, sessions, agent graph, latency, cost, and evaluator spans. For a richer demo, run several varied queries under the **same `session_id`** from the API or UI.
 
 ## API contract
 
